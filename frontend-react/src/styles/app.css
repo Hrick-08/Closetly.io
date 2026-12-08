@@ -1,0 +1,119 @@
+/* ============================================================
+   app.css — React shell adaptations
+   Keeps the legacy visual language while resolving the few rules
+   that depended on the multi-page (document-per-route) model.
+   ============================================================ */
+
+/* The old pages used <body class="page-background"> for every route except
+   Home. React renders inside a single document, so paint the background on
+   the app root instead and let opaque page surfaces (Home, footer) cover it. */
+#root {
+  min-height: 100vh;
+  background-image: url('/assets/profile-background.png');
+  background-position: center;
+  background-size: cover;
+  background-repeat: no-repeat;
+  background-attachment: fixed;
+}
+
+/* Legacy `.page { display:none }` hid inactive SPA sections. Routes render
+   one page at a time, so `.page` containers must always be visible. */
+.page,
+.page.active-page {
+  display: block;
+}
+
+@keyframes closetly-route-enter {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.route-transition,
+.auth-page {
+  animation: closetly-route-enter 240ms cubic-bezier(.2, .65, .3, 1) both;
+}
+
+/* Bootstrap grid (scrollable table-like flex children otherwise shrink). */
+.row > * {
+  min-width: 0;
+}
+
+/* Home page hero image: `object-fit: cover` already crops correctly in the
+   responsive grid; no changes are required beyond keeping the ratio. */
+
+/* Skip link — visible on keyboard focus only */
+.skip-to-content {
+  position: absolute;
+  left: 12px;
+  top: -60px;
+  z-index: 3000;
+  padding: 10px 18px;
+  background: var(--brown-dark);
+  color: #fff;
+  border-radius: 10px;
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+  transition: top 0.2s ease;
+}
+
+.skip-to-content:focus {
+  top: 12px;
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+
+/* Page-level error fallback (React error boundary) */
+.route-error {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: 40px 20px;
+}
+
+.route-error-card {
+  width: min(560px, 100%);
+  background: #fff;
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  padding: 44px 36px;
+  text-align: center;
+  box-shadow: var(--shadow-card, 0 20px 60px rgba(40, 25, 15, 0.06));
+}
+
+.route-error-card h1 {
+  font-family: 'Playfair Display', serif;
+  font-size: 26px;
+  margin: 0 0 10px;
+}
+
+.route-error-card p {
+  color: var(--muted);
+  line-height: 1.6;
+  margin: 0 0 22px;
+}
+
+/* Skeleton shimmer used by Wardrobe/Search loading states */
+@keyframes closetly-shimmer {
+  0% {
+    background-position: 100% 0;
+  }
+  100% {
+    background-position: -100% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
