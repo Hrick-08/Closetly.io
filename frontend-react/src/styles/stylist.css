@@ -15,6 +15,12 @@ body.stylist-body {
   color: var(--stylist-ink);
 }
 
+.stylist-route-transition {
+  height: calc(100vh - 78px);
+  height: calc(100dvh - 78px);
+  overflow: hidden;
+}
+
 .stylist-topbar {
   position: relative;
   z-index: 5;
@@ -95,8 +101,10 @@ body.stylist-body {
 .stylist-layout {
   display: grid;
   grid-template-columns: 295px minmax(0, 1fr);
-  height: calc(100vh - 72px);
-  min-height: 480px;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
 }
 
 .stylist-sidebar {
@@ -457,6 +465,7 @@ body.stylist-body {
 
 .stylist-chat {
   display: flex;
+  height: 100%;
   min-width: 0;
   min-height: 0;
   flex-direction: column;
@@ -961,6 +970,13 @@ body.stylist-body {
   }
 }
 
+@media (max-width: 991px) {
+  .stylist-route-transition {
+    height: calc(100vh - 76px);
+    height: calc(100dvh - 76px);
+  }
+}
+
 @media (max-width: 680px) {
   body.stylist-body {
     overflow: hidden;
@@ -1011,9 +1027,9 @@ body.stylist-body {
   .stylist-layout {
     position: relative;
     display: block;
-    height: calc(100dvh - 105px);
-    min-height: 375px;
-    margin-top: 43px;
+    height: 100%;
+    min-height: 0;
+    margin-top: 0;
   }
 
   .stylist-sidebar {
@@ -1040,7 +1056,7 @@ body.stylist-body {
   .sidebar-backdrop.open {
     position: fixed;
     z-index: 7;
-    inset: 105px 0 0;
+    inset: 76px 0 0;
     display: block;
     border: 0;
     background: rgba(32, 25, 19, .32);

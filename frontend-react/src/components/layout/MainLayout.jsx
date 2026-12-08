@@ -17,11 +17,12 @@ function useScrollToTopOnNavigate() {
 export function MainLayout() {
   useScrollToTopOnNavigate();
   const { pathname } = useLocation();
+  const isStylist = pathname === '/stylist';
   return (
     <>
       <Navbar />
       <main id="main-content">
-        <div key={pathname} className="route-transition">
+        <div key={pathname} className={`route-transition${isStylist ? ' stylist-route-transition' : ''}`}>
           <Outlet />
         </div>
       </main>

@@ -4,6 +4,7 @@ import { Icon } from '../components/common/Icon';
 import { useAuth } from '../context/AuthContext';
 import { usePageTitle } from '../hooks/usePageTitle';
 import { stylistService } from '../services/stylistService';
+import { OutfitCard } from '../components/cards/OutfitCard';
 
 function ConversationRow({ conversation, active, onSelect, onDelete, deletingId }) {
   return (
@@ -42,7 +43,9 @@ export default function Stylist() {
   const [activeId, setActiveId] = useState(null);
   const [messages, setMessages] = useState([]);
   const [input, setInput] = useState('');
+  const [isCreatingChat, setIsCreatingChat] = useState(false);
   const [isResponding, setIsResponding] = useState(false);
+  const [chatError, setChatError] = useState('');
   const [deletingId, setDeletingId] = useState(null);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const listRef = useRef(null);
@@ -67,6 +70,7 @@ export default function Stylist() {
       setConversations(list);
     } catch (err) {
       console.error('Failed to load conversations', err);
+      setChatError(err?.message || 'Could not load your conversations. Please try again.');
     }
   }
 
@@ -76,42 +80,85 @@ export default function Stylist() {
       setMessages(conversation.messages || []);
     } catch (err) {
       console.error('Failed to load conversation', err);
+      setChatError(err?.message || 'Could not load this conversation. Please try again.');
     }
   }
 
   async function startNewChat() {
+    setChatError('');
+    setIsCreatingChat(true);
     try {
       const conversation = await stylistService.createConversation();
-      setConversations([conversation, ...conversations]);
+      setConversations((current) => [
+        conversation,
+        ...current.filter((entry) => entry._id !== conversation._id),
+      ]);
       setActiveId(conversation._id);
       setMessages([]);
+      return conversation;
     } catch (err) {
       console.error('Failed to create chat', err);
+      setChatError(err?.message || 'Could not start a new conversation. Please try again.');
+      return null;
+    } finally {
+      setIsCreatingChat(false);
     }
   }
 
-  async function sendMessage(text) {
-    if (!text.trim() || isResponding) return;
-    const msgId = `msg-${Date.now()}`;
-    const userMsg = { role: 'user', content: text, clientMessageId: msgId, status: 'complete' };
+  async function submitMessage(event) {
+    event.preventDefault();
+    const text = input.trim();
+    if (!text || isResponding || isCreatingChat) return;
+
+    let conversationId = activeId;
+    if (!conversationId) {
+      const conversation = await startNewChat();
+      conversationId = conversation?._id;
+    }
+
+    if (conversationId) await sendMessage(text, conversationId);
+  }
+
+  async function sendMessage(text, conversationId = activeId) {
+    if (!text.trim() || isResponding || !conversationId) return;
+    setChatError('');
+    const msgId = globalThis.crypto?.randomUUID?.();
+    const userMsg = {
+      role: 'user',
+      content: text,
+      ...(msgId ? { clientMessageId: msgId } : {}),
+      status: 'complete',
+    };
     setMessages(prev => [...prev, userMsg]);
     setInput('');
     setIsResponding(true);
 
     try {
-      const result = await stylistService.sendMessage(activeId, text, msgId);
+      const result = await stylistService.sendMessage(conversationId, text, msgId);
       setMessages(prev => [...prev, {
         role: 'assistant',
-        content: result.conversation.messages.find(m => m.clientMessageId === msgId && m.role === 'assistant')?.content || result.response?.response || '',
+        content: result.conversation?.messages?.find(
+          (message) => msgId && message.clientMessageId === msgId && message.role === 'assistant'
+        )?.content || result.response?.response || 'The stylist returned an empty response. Please try again.',
         responseData: result.response,
         status: 'complete'
       }]);
       await loadConversations();
-    } catch {
-      setMessages(prev => [...prev, { role: 'assistant', content: 'Sorry, I encountered an error. Please try again.', isError: true }]);
+    } catch (err) {
+      setMessages(prev => [...prev, {
+        role: 'assistant',
+        content: err?.message || 'Sorry, I encountered an error. Please try again.',
+        isError: true,
+      }]);
     } finally {
       setIsResponding(false);
     }
+  }
+
+  function selectConversation(id) {
+    setChatError('');
+    setMessages([]);
+    setActiveId(id);
   }
 
   async function deleteChat(id) {
@@ -124,6 +171,8 @@ export default function Stylist() {
         setActiveId(null);
         setMessages([]);
       }
+    } catch (err) {
+      setChatError(err?.message || 'Could not delete this conversation. Please try again.');
     } finally {
       setDeletingId(null);
     }
@@ -142,7 +191,7 @@ export default function Stylist() {
           <button className="sidebar-close" onClick={() => setSidebarOpen(false)}><Icon className="bi bi-x-lg" /></button>
         </div>
 
-        <button className="new-chat-button" onClick={startNewChat}>
+        <button className="new-chat-button" onClick={startNewChat} disabled={isCreatingChat}>
           <Icon className="bi bi-plus-lg" /> <span>New Chat</span>
         </button>
 
@@ -152,7 +201,7 @@ export default function Stylist() {
         </div>
         <div className="conversation-list">
           {conversations.map(c => (
-            <ConversationRow key={c._id} conversation={c} active={activeId === c._id} onSelect={setActiveId} onDelete={deleteChat} deletingId={deletingId} />
+            <ConversationRow key={c._id} conversation={c} active={activeId === c._id} onSelect={selectConversation} onDelete={deleteChat} deletingId={deletingId} />
           ))}
           {conversations.length === 0 && (
             <div className="conversation-empty">
@@ -164,7 +213,11 @@ export default function Stylist() {
         </div>
       </aside>
 
-      <button className="sidebar-backdrop" onClick={() => setSidebarOpen(false)} />
+      <button
+        className={`sidebar-backdrop${sidebarOpen ? ' open' : ''}`}
+        onClick={() => setSidebarOpen(false)}
+        aria-label="Close conversations sidebar"
+      />
 
       <section className="stylist-chat">
         <div className="chat-topline">
@@ -179,6 +232,13 @@ export default function Stylist() {
           <span className="privacy-pill"><span></span> PRIVATE CHAT</span>
         </div>
 
+        {chatError && (
+          <div className="stylist-notice is-error" role="alert">
+            <Icon className="bi bi-exclamation-circle" />
+            <span>{chatError}</span>
+          </div>
+        )}
+
         <div className="chat-scroll-area" ref={listRef}>
           {!activeId ? (
             <div className="welcome-screen">
@@ -188,9 +248,9 @@ export default function Stylist() {
               <p className="welcome-copy">From everyday outfits to special occasions, get thoughtful styling ideas and make more of what’s already in your wardrobe.</p>
               <div className="suggestion-grid">
                 {['Help me style an outfit for college', 'What can I wear for a party?', 'Suggest outfits from my wardrobe', 'Help me match colors'].map(p => (
-                  <button key={p} className="suggestion-card" onClick={() => {
-                    setActiveId(null);
-                    startNewChat().then(() => sendMessage(p));
+                  <button key={p} className="suggestion-card" disabled={isCreatingChat || isResponding} onClick={async () => {
+                    const conversation = await startNewChat();
+                    if (conversation) await sendMessage(p, conversation._id);
                   }}>
                     <span className="suggestion-icon"><Icon className="bi bi-stars" /></span>
                     <span><strong>{p}</strong><small>Click to ask</small></span>
@@ -207,6 +267,12 @@ export default function Stylist() {
                   <div className="message-content">
                     <span className="message-meta">{m.role === 'user' ? 'You' : 'Closetly Stylist'}</span>
                     <div className="message-text">{m.content}</div>
+                    {m.responseData?.outfits?.map((outfit, index) => (
+                      <OutfitCard
+                        key={`${m.clientMessageId || i}-outfit-${index}`}
+                        outfit={outfit}
+                      />
+                    ))}
                   </div>
                 </div>
               ))}
@@ -221,15 +287,26 @@ export default function Stylist() {
         </div>
 
         <div className="composer-wrap">
-          <form className="message-composer" onSubmit={(e) => { e.preventDefault(); sendMessage(input); }}>
+          <form className="message-composer" onSubmit={submitMessage}>
             <textarea
               value={input}
               onChange={e => setInput(e.target.value)}
+              onKeyDown={(event) => {
+                if (event.key === 'Enter' && !event.shiftKey) {
+                  event.preventDefault();
+                  event.currentTarget.form?.requestSubmit();
+                }
+              }}
               rows="1"
               placeholder="Ask about an outfit, an occasion, or a piece you love…"
-              disabled={!activeId || isResponding}
+              disabled={isResponding || isCreatingChat}
             />
-            <button type="submit" disabled={!input.trim() || isResponding}>
+            <button
+              type="submit"
+              className="send-button"
+              aria-label="Send message"
+              disabled={!input.trim() || isResponding || isCreatingChat}
+            >
               <Icon className="bi bi-arrow-up" />
             </button>
           </form>
