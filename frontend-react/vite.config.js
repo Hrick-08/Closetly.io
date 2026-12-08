@@ -14,7 +14,7 @@ export default defineConfig(({ mode, command }) => {
     plugins: [react()],
 
     // GitHub Pages repository path
-    base: '/Closetly.io/',
+    base: '/',
 
     server: {
       port: 5173,
