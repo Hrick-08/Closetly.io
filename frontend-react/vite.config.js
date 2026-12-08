@@ -1,3 +1,4 @@
+
 import { defineConfig, loadEnv } from 'vite';
 import react from '@vitejs/plugin-react';
 
@@ -11,25 +12,31 @@ export default defineConfig(({ mode, command }) => {
 
   return {
     plugins: [react()],
+
+    // GitHub Pages repository path
+    base: '/Closetly.io/',
+
     server: {
       port: 5173,
-      // Requests use same-origin /api locally; this sets the backend target.
       proxy: apiProxyTarget
         ? {
-          '/api': {
-            target: apiProxyTarget,
-            changeOrigin: true,
-          },
-        }
+            '/api': {
+              target: apiProxyTarget,
+              changeOrigin: true,
+            },
+          }
         : undefined,
     },
+
     preview: {
       port: 4173,
     },
+
     build: {
       outDir: 'build',
       sourcemap: false,
     },
+
     test: {
       environment: 'jsdom',
       globals: true,

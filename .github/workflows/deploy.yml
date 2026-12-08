@@ -1,4 +1,5 @@
-name: Deploy frontend to GitHub Pages
+
+name: Deploy React frontend to GitHub Pages
 
 on:
   push:
@@ -27,18 +28,28 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend-react/package-lock.json
+
+      - name: Install dependencies
+        working-directory: frontend-react
+        run: npm ci
+
+      - name: Build React app
+        working-directory: frontend-react
+        run: npm run build
+
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
-
-      - name: Prepare site
-        run: |
-          mkdir _site
-          cp -r frontend/* _site/
 
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
         with:
-          path: ./_site
+          path: frontend-react/build
 
       - name: Deploy to GitHub Pages
         id: deployment
