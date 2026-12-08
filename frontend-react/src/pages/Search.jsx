@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { Icon } from '../components/common/Icon';
 import { Alert } from '../components/ui/Alert';
 import { Modal } from '../components/ui/Modal';
@@ -7,7 +7,7 @@ import { ProductCard } from '../components/cards/ItemCards';
 import { useImagePicker } from '../hooks/useImagePicker';
 import { usePageTitle } from '../hooks/usePageTitle';
 import { aiService } from '../services/stylistService';
-import { resolveImageSrc } from '../utils/image';
+import { dedupeProductResults } from '../utils/productResults';
 import { useAuth } from '../context/AuthContext';
 
 export default function Search() {
@@ -16,17 +16,27 @@ export default function Search() {
   const [results, setResults] = useState(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
-  const [queryText, setQueryText] = useState('');
+  const [dragover, setDragover] = useState(false);
 
-  const picker = useImagePicker({ maxMb: 8 });
+  const {
+    inputRef,
+    file,
+    previewUrl,
+    error: pickerError,
+    selectFile,
+    reset,
+    openPicker,
+  } = useImagePicker({ maxMb: 8 });
 
   const handleSearch = async (file) => {
     if (!file) return;
     setLoading(true);
     setError('');
+    setResults(null);
     try {
       const data = await aiService.searchByImage(file);
-      setResults(data);
+      const products = dedupeProductResults(data.results);
+      setResults({ ...data, results: products, total: products.length });
     } catch (err) {
       setError(err?.message || 'An unexpected error occurred. Please try again.');
     } finally {
@@ -64,25 +74,36 @@ export default function Search() {
             <button
               type="button"
               className="btn-primary-custom"
-              onClick={picker.openPicker}
+              onClick={openPicker}
               disabled={loading}
             >
               <Icon className="bi bi-cloud-arrow-up" /> Upload your reference
             </button>
           </div>
 
+          {pickerError && <Alert type="error" className="search-alert">{pickerError}</Alert>}
           {error && <Alert type="error" className="search-alert">{error}</Alert>}
 
           {results && (
             <>
-              <div className="results-meta">
-                Showing {results.total} product{results.total === 1 ? '' : 's'} for "{results.query}"
-              </div>
-              <div className="row g-3 product-grid">
-                {results.results.map((product, index) => (
-                  <ProductCard key={index} product={product} />
-                ))}
-              </div>
+              {results.results.length > 0 ? (
+                <>
+                  <div className="results-meta">
+                    Showing {results.total} product{results.total === 1 ? '' : 's'} for &quot;{results.query}&quot;
+                  </div>
+                  <div className="row g-3 product-grid">
+                    {results.results.map((product, index) => (
+                      <ProductCard key={`${product.link || product.title}-${index}`} product={product} />
+                    ))}
+                  </div>
+                </>
+              ) : (
+                <div className="search-empty">
+                  <div className="search-empty-icon"><Icon className="bi bi-search" /></div>
+                  <h2>No products found</h2>
+                  <p>Try a clearer photo of the item or choose a different image.</p>
+                </div>
+              )}
             </>
           )}
 
@@ -92,7 +113,7 @@ export default function Search() {
               <h2>Start exploring</h2>
               <p>
                 Upload an image of a hoodie, saree, sneakers, kurta — anything —
-                and we'll find similar products to shop.
+                and we&apos;ll find similar products to shop.
               </p>
             </div>
           )}
@@ -100,26 +121,38 @@ export default function Search() {
       </main>
 
       <Modal
-        open={Boolean(picker.file)}
-        onClose={picker.reset}
+        open={Boolean(file)}
+        onClose={reset}
         title="Search by Image"
         iconClassName="bi bi-image"
         className="vs-modal"
         overlayClassName="vs-overlay"
       >
         <p className="vs-hint">
-          Upload a photo of a clothing item — Closetly's AI will identify it
+          Upload a photo of a clothing item — Closetly&apos;s AI will identify it
           and find similar products to shop.
         </p>
 
-        {!picker.previewUrl ? (
+        {!previewUrl ? (
           <div
-            className={`vs-dropzone${picker.dragover ? ' dragover' : ''}`}
-            onClick={picker.openPicker}
-            onDragOver={(e) => e.preventDefault()}
+            className={`vs-dropzone${dragover ? ' dragover' : ''}`}
+            onClick={openPicker}
+            onDragEnter={(event) => {
+              event.preventDefault();
+              setDragover(true);
+            }}
+            onDragOver={(event) => {
+              event.preventDefault();
+              setDragover(true);
+            }}
+            onDragLeave={(event) => {
+              event.preventDefault();
+              setDragover(false);
+            }}
             onDrop={(e) => {
               e.preventDefault();
-              picker.selectFile(e.dataTransfer.files?.[0]);
+              setDragover(false);
+              selectFile(e.dataTransfer.files?.[0]);
             }}
           >
             <Icon className="bi bi-cloud-arrow-up" />
@@ -128,23 +161,23 @@ export default function Search() {
           </div>
         ) : (
           <div className="vs-preview">
-            <img src={picker.previewUrl} alt="Selected clothing item preview" />
+            <img src={previewUrl} alt="Selected clothing item preview" />
             <div className="vs-preview-info">
-              <strong>{picker.file?.name}</strong>
-              <span>{picker.file?.size ? (picker.file.size / 1024).toFixed(0) + ' KB' : ''}</span>
+              <strong>{file?.name}</strong>
+              <span>{file?.size ? (file.size / 1024).toFixed(0) + ' KB' : ''}</span>
             </div>
           </div>
         )}
 
-        {picker.error && <p className="vs-error" role="alert">{picker.error}</p>}
+        {pickerError && <p className="vs-error" role="alert">{pickerError}</p>}
 
         <div className="vs-actions">
-          {picker.previewUrl && (
+          {previewUrl && (
             <>
-              <button type="button" className="btn-outline-custom" onClick={picker.openPicker}>
+              <button type="button" className="btn-outline-custom" onClick={openPicker}>
                 <Icon className="bi bi-arrow-repeat" /> Change Image
               </button>
-              <button type="button" className="btn-outline-custom vs-remove-btn" onClick={picker.reset}>
+              <button type="button" className="btn-outline-custom vs-remove-btn" onClick={reset}>
                 <Icon className="bi bi-trash" /> Remove
               </button>
             </>
@@ -153,10 +186,10 @@ export default function Search() {
             type="button"
             className="btn-primary-custom"
             onClick={() => {
-              handleSearch(picker.file);
-              picker.reset();
+              handleSearch(file);
+              reset();
             }}
-            disabled={!picker.file || loading}
+            disabled={!file || loading}
           >
             {loading ? <span className="spinner-border spinner-border-sm" /> : <Icon className="bi bi-stars" />}
             Search with this Image
@@ -167,12 +200,22 @@ export default function Search() {
       {loading && (
         <div className="vs-loading" style={{ display: 'grid' }}>
           <div className="vs-loading-card">
-            <div className="spinner-border" role="status" />
+            <div className="vs-loading-spinner" role="status" aria-label="Searching for products" />
             <p>Analyzing your outfit…</p>
           </div>
         </div>
       )}
 
+      <input
+        ref={inputRef}
+        type="file"
+        accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"
+        hidden
+        onChange={(event) => {
+          selectFile(event.target.files?.[0]);
+          event.target.value = '';
+        }}
+      />
     </div>
   );
 }

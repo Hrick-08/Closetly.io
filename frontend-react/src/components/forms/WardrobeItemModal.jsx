@@ -44,16 +44,25 @@ export function WardrobeItemModal({
   const [formError, setFormError] = useState('');
   const [dragover, setDragover] = useState(false);
 
-  const picker = useImagePicker({ maxMb: 8 });
+  const {
+    inputRef,
+    file,
+    previewUrl,
+    error: pickerError,
+    selectFile,
+    reset,
+    openPicker,
+  } = useImagePicker({ maxMb: 8 });
   const nameRef = useRef(null);
   const categoryRef = useRef(null);
   const nameId = useId();
   const categoryId = useId();
 
-  // Reset state whenever the modal (re)opens.
+  // Reset controlled form state whenever the modal reopens.
   useEffect(() => {
     if (!open) return;
-    picker.reset();
+    reset();
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- Prevent stale values from carrying between items.
     setFieldErrors({});
     setFormError('');
     setNote('');
@@ -79,23 +88,23 @@ export function WardrobeItemModal({
 
   const handlePick = async (file) => {
     if (!file) return;
-    const accepted = await picker.selectFile(file);
+    const accepted = await selectFile(file);
     if (!accepted) return;
     setFormError('');
     if (isEditing) setNote('A new photo will replace the current one when you save.');
   };
 
   const analyze = async () => {
-    if (!picker.file) return;
+    if (!file) return;
     setBusy('analyzing');
     setFormError('');
     try {
-      const result = await aiService.classifyImage(picker.file);
+      const result = await aiService.classifyImage(file);
       const detected = mapCategoryToCategory(result?.category || '');
       const confidence = String(result?.confidence || '').toLowerCase();
 
       setDetails({
-        name: nameFromFile(picker.file),
+        name: nameFromFile(file),
         category: detected || (item?.category ?? defaultCategory) || '',
       });
 
@@ -134,16 +143,16 @@ export function WardrobeItemModal({
 
       if (isEditing) {
         let updated = await wardrobeService.updateItem(item._id || item.id, payload);
-        if (picker.file) {
-          const file = await downscaleImage(picker.file);
-          updated = await wardrobeService.updateItemImage(item._id || item.id, file);
+        if (file) {
+          const imageFile = await downscaleImage(file);
+          updated = await wardrobeService.updateItemImage(item._id || item.id, imageFile);
         }
         onSaved?.(updated, 'updated');
       } else {
         let created;
-        if (picker.file) {
-          const file = await downscaleImage(picker.file);
-          created = await wardrobeService.createItemWithImage(file, payload);
+        if (file) {
+          const imageFile = await downscaleImage(file);
+          created = await wardrobeService.createItemWithImage(imageFile, payload);
         } else {
           created = await wardrobeService.createItem(payload);
         }
@@ -172,7 +181,7 @@ export function WardrobeItemModal({
     },
   };
 
-  const showPreview = Boolean(picker.previewUrl) || (isEditing && Boolean(item.imageBase64));
+  const showPreview = Boolean(previewUrl) || (isEditing && Boolean(item.imageBase64));
 
   return (
     <Modal
@@ -188,16 +197,16 @@ export function WardrobeItemModal({
         <>
           <p className="wb-hint">Upload a photo of a clothing item — our AI will figure out what it is.</p>
 
-          {!picker.previewUrl ? (
+          {!previewUrl ? (
             <div
               className={`wb-dropzone${dragover ? ' dragover' : ''}`}
               role="button"
               tabIndex={0}
-              onClick={picker.openPicker}
+              onClick={openPicker}
               onKeyDown={(event) => {
                 if (event.key === 'Enter' || event.key === ' ') {
                   event.preventDefault();
-                  picker.openPicker();
+                  openPicker();
                 }
               }}
               onDragEnter={(event) => { event.preventDefault(); setDragover(true); }}
@@ -215,24 +224,24 @@ export function WardrobeItemModal({
             </div>
           ) : (
             <div className="wb-preview">
-              <img src={picker.previewUrl} alt="Selected clothing item preview" />
+              <img src={previewUrl} alt="Selected clothing item preview" />
               <div className="wb-preview-info">
-                <strong>{picker.file?.name}</strong>
-                <span>{formatFileSize(picker.file?.size)}</span>
+                <strong>{file?.name}</strong>
+                <span>{formatFileSize(file?.size)}</span>
               </div>
             </div>
           )}
 
-          {picker.error && <p className="wb-error" role="alert">{picker.error}</p>}
+          {pickerError && <p className="wb-error" role="alert">{pickerError}</p>}
           {formError && <p className="wb-error" role="alert">{formError}</p>}
 
           <div className="wb-actions">
-            {picker.previewUrl && (
+            {previewUrl && (
               <>
-                <button type="button" className="btn-outline-custom" onClick={picker.openPicker} disabled={Boolean(busy)}>
+                <button type="button" className="btn-outline-custom" onClick={openPicker} disabled={Boolean(busy)}>
                   <Icon className="bi bi-arrow-repeat" /> Change Image
                 </button>
-                <button type="button" className="btn-outline-custom wb-remove-btn" onClick={picker.reset} disabled={Boolean(busy)}>
+                <button type="button" className="btn-outline-custom wb-remove-btn" onClick={reset} disabled={Boolean(busy)}>
                   <Icon className="bi bi-trash" /> Remove
                 </button>
               </>
@@ -241,7 +250,7 @@ export function WardrobeItemModal({
               type="button"
               className="btn-primary-custom"
               onClick={manual ? () => setStep(2) : analyze}
-              disabled={manual ? false : (!picker.file || Boolean(busy))}
+              disabled={manual ? false : (!file || Boolean(busy))}
             >
               {busy === 'analyzing' ? <Spinner /> : <Icon className="bi bi-stars" />}
               {busy === 'analyzing' ? 'Analyzing…' : manual ? 'Continue' : 'Analyze Item'}
@@ -254,20 +263,21 @@ export function WardrobeItemModal({
         <>
           <div className="wb-step2-row">
             <img
-              src={picker.previewUrl || resolveImageSrc(item?.imageBase64)}
+              className="wb-step2-image"
+              src={previewUrl || resolveImageSrc(item?.imageBase64)}
               alt="Item thumbnail"
               role={manual ? 'button' : undefined}
               tabIndex={manual ? 0 : undefined}
               style={manual ? { cursor: 'pointer' } : undefined}
-              onClick={manual ? picker.openPicker : undefined}
-              onKeyDown={manual ? (event) => { if (event.key === 'Enter') picker.openPicker(); } : undefined}
+              onClick={manual ? openPicker : undefined}
+              onKeyDown={manual ? (event) => { if (event.key === 'Enter') openPicker(); } : undefined}
             />
             <div>
               <p className="wb-classify-note" hidden={!note}>{note}</p>
-              {picker.error && <p className="wb-error" role="alert">{picker.error}</p>}
+              {pickerError && <p className="wb-error" role="alert">{pickerError}</p>}
               {manual && (
-                <button type="button" className="wb-add-small" onClick={picker.openPicker} style={{ marginTop: 8 }}>
-                  <Icon className="bi bi-plus-lg" /> {picker.previewUrl ? 'Change image' : 'Upload image'}
+                <button type="button" className="wb-add-small" onClick={openPicker} style={{ marginTop: 8 }}>
+                  <Icon className="bi bi-plus-lg" /> {previewUrl ? 'Change image' : 'Upload image'}
                 </button>
               )}
             </div>
@@ -276,6 +286,7 @@ export function WardrobeItemModal({
           <label className="wb-label" htmlFor={nameId}>Item Name</label>
           <input
             ref={nameRef}
+            className="wb-item-name"
             id={nameId}
             type="text"
             placeholder="e.g. Black Hoodie"
@@ -292,6 +303,7 @@ export function WardrobeItemModal({
           <label className="wb-label" htmlFor={categoryId}>Category</label>
           <select
             ref={categoryRef}
+            className="wb-item-category"
             id={categoryId}
             value={details.category}
             onChange={(event) => {
@@ -312,7 +324,7 @@ export function WardrobeItemModal({
                 <Icon className="bi bi-arrow-left" /> Back
               </button>
             )}
-            {manual && !picker.file && (
+            {manual && !file && (
               <button type="button" className="btn-outline-custom" onClick={analyze} disabled={Boolean(busy)}>
                 <Icon className="bi bi-stars" /> Analyze image
               </button>
@@ -329,7 +341,7 @@ export function WardrobeItemModal({
         </>
       )}
 
-      <input ref={picker.inputRef} {...inputProps} />
+      <input ref={inputRef} {...inputProps} />
       {showPreview && null}
     </Modal>
   );

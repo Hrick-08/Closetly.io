@@ -719,6 +719,7 @@
   margin-bottom: 18px;
 }
 
+.wb-step2-image,
 #wbThumbImg {
   width: 74px;
   height: 74px;
@@ -727,6 +728,11 @@
   border: 1px solid var(--border);
   flex-shrink: 0;
   background: #fbfaf8;
+}
+
+.wb-step2-row > div {
+  min-width: 0;
+  flex: 1;
 }
 
 .wb-classify-note {
@@ -754,6 +760,8 @@
   margin: 14px 0 6px;
 }
 
+.wb-item-name,
+.wb-item-category,
 #wbItemName,
 #wbCategory {
   width: 100%;
@@ -767,6 +775,8 @@
   transition: .18s ease;
 }
 
+.wb-item-name:focus,
+.wb-item-category:focus,
 #wbItemName:focus,
 #wbCategory:focus {
   outline: none;
@@ -781,6 +791,7 @@
   align-items: flex-start;
 }
 
+.wb-item-detail-image,
 #wbItemDetailImg {
   width: 100%;
   max-width: 210px;
@@ -890,6 +901,7 @@
     grid-template-columns: 1fr;
   }
 
+  .wb-item-detail-image,
   #wbItemDetailImg {
     max-width: 100%;
   }

@@ -242,7 +242,7 @@ export default function Wardrobe() {
                 />
               )}
 
-              {totalVisible > 0 && groups.map((group) => (
+              {totalVisible > 0 && groups.filter((group) => group.visible.length > 0).map((group) => (
                 <section className="wb-category" key={group.category}>
                   <div className="wb-category-head">
                     <h2>{group.category} <span className="wb-count">{group.visible.length}</span></h2>
@@ -251,13 +251,7 @@ export default function Wardrobe() {
                     </button>
                   </div>
 
-                  {group.visible.length === 0 ? (
-                    query.trim() ? (
-                      <div className="wb-empty-category"><p>No items match your search.</p></div>
-                    ) : null
-                  ) : (
-                    <CategoryPreviewCard category={group.category} items={group.visible} onOpen={setOpenCategory} />
-                  )}
+                  <CategoryPreviewCard category={group.category} items={group.visible} onOpen={setOpenCategory} />
                 </section>
               ))}
             </>
@@ -296,7 +290,11 @@ export default function Wardrobe() {
         {selectedItem && (
           <>
             <div className="wb-item-detail">
-              <img src={resolveImageSrc(selectedItem.imageBase64)} alt={selectedItem.name || 'Wardrobe item'} />
+              <img
+                className="wb-item-detail-image"
+                src={resolveImageSrc(selectedItem.imageBase64)}
+                alt={selectedItem.name || 'Wardrobe item'}
+              />
               <div className="wb-item-detail-body">
                 <h4>{selectedItem.name || 'Untitled item'}</h4>
                 <p><strong>Category:</strong> <span>{selectedItem.category || '-'}</span></p>

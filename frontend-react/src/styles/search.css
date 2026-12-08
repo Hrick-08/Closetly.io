@@ -490,10 +490,26 @@
   box-shadow: 0 20px 60px rgba(40,25,15,.12);
 }
 
-.vs-loading-card .spinner-border {
+.vs-loading-spinner {
   width: 46px;
   height: 46px;
-  color: var(--brown);
+  margin: 0 auto;
+  border: 4px solid rgba(155, 99, 59, .2);
+  border-top-color: var(--brown);
+  border-radius: 50%;
+  animation: vs-search-spin .8s linear infinite;
+}
+
+@keyframes vs-search-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vs-loading-spinner {
+    animation-duration: 1.6s;
+  }
 }
 
 .vs-loading-card p {
