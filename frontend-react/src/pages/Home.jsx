@@ -134,17 +134,15 @@ function AddCard({ disabled = false }) {
 
 export default function Home() {
   usePageTitle(null);
-  const { isAuthenticated, isLoading } = useAuth();
+  const { isAuthenticated } = useAuth();
   const location = useLocation();
   const navigate = useNavigate();
-  const [authGate, setAuthGate] = useState(() =>
-    Boolean(location.state?.authGate) || (!isLoading && !isAuthenticated)
-  );
+  const [authGate, setAuthGate] = useState(() => Boolean(location.state?.authGate));
   const [authGateDismissed, setAuthGateDismissed] = useState(false);
   const [authGateFrom, setAuthGateFrom] = useState(() => (
     typeof location.state?.from === 'string' ? location.state.from : '/'
   ));
-  const showAuthGate = !isAuthenticated && !authGateDismissed && (authGate || !isLoading);
+  const showAuthGate = !isAuthenticated && !authGateDismissed && authGate;
 
   useEffect(() => {
     if (location.state?.authGate) {
