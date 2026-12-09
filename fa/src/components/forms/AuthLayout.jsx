@@ -1,7 +1,7 @@
 import { useNavigate } from 'react-router-dom';
 import { Icon } from '../common/Icon';
-import { PasswordField } from '../forms/PasswordField';
-import { TextField } from '../forms/TextField';
+import { PasswordField } from './PasswordField';
+import { TextField } from './TextField';
 import { Alert } from '../ui/Alert';
 import { AssistantWidget } from '../layout/AssistantWidget';
 
