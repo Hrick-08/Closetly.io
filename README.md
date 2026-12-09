@@ -13,7 +13,7 @@
 ### The All-in-One Fashion App
 *Catalog your closet, find your look, build your outfit — with an AI stylist that actually knows your wardrobe.*
 
-[![HTML](https://img.shields.io/badge/HTML-Frontend-E34F26?style=flat-square&logo=html5&logoColor=white)](https://developer.mozilla.org/en-US/docs/Web/HTML)
+[![React](https://img.shields.io/badge/React-Frontend-61DAFB?style=flat-square&logo=react&logoColor=black)](https://react.dev)
 [![CSS](https://img.shields.io/badge/CSS-Styling-1572B6?style=flat-square&logo=css3&logoColor=white)](https://developer.mozilla.org/en-US/docs/Web/CSS)
 [![JavaScript](https://img.shields.io/badge/JavaScript-Frontend-F7DF1E?style=flat-square&logo=javascript&logoColor=black)](https://developer.mozilla.org/en-US/docs/Web/JavaScript)
 [![Node.js](https://img.shields.io/badge/Node.js-Backend-339933?style=flat-square&logo=node.js&logoColor=white)](https://nodejs.org)
@@ -59,9 +59,10 @@ Built as a full-stack JavaScript and Python semester project.
 ## Tech Stack
 
 **Frontend**
-- HTML5
+- React
+- Vite
+- JavaScript
 - CSS3
-- Vanilla JavaScript
 
 **Backend**
 - Node.js 18+ + Express (authentication, wardrobe CRUD, validation, and microservice proxy)
