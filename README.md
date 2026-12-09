@@ -36,6 +36,18 @@ Built as a full-stack JavaScript and Python semester project.
 
 ---
 
+## Live URLs
+
+| Service | URL |
+|---|---|
+| Frontend | https://closetly.hrick.in |
+| Backend | https://closetly-io.vercel.app/api |
+| Backend API docs | https://closetly-io.vercel.app/api-docs |
+| Microservice | https://closetly-io.onrender.com |
+| Microservice API docs | https://closetly-io.onrender.com/docs |
+
+---
+
 ## Features
 
 - **Closet Cataloging** — Upload photos of your clothes; items are classified into clothing categories using Qwen vision through Groq.
